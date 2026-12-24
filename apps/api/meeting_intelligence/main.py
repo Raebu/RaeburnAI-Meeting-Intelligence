@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from meeting_intelligence import router_summary
 from meeting_intelligence.auth import (
     Principal,
     WorkspaceRole,
@@ -236,6 +237,18 @@ def analyse_meeting(
 ) -> MeetingIntelligenceResult:
     result = _engine.analyse(request)
     app_settings = get_settings()
+    if (
+        app_settings.llm_provider == router_summary.PROVIDER
+        and app_settings.raeburnai_router_url
+        and app_settings.raeburnai_router_key
+    ):
+        router_summary.add_summary(
+            result,
+            request,
+            base_url=app_settings.raeburnai_router_url,
+            api_key=app_settings.raeburnai_router_key,
+            timeout=app_settings.raeburnai_router_timeout,
+        )
     require_approval = app_settings.approvals_required or bool(request.require_approval)
     if not require_approval:
         for command in result.integration_commands:
