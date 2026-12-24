@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from typing import Any
+from urllib.parse import urlsplit
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -69,6 +70,12 @@ class Settings(BaseSettings):
     )
     openai_compatible_model: str = Field(
         default="gpt-4.1-mini", alias="OPENAI_COMPATIBLE_MODEL"
+    )
+
+    raeburnai_router_url: str = Field(default="", alias="RAEBURNAI_ROUTER_URL")
+    raeburnai_router_key: str | None = Field(default=None, alias="RAEBURNAI_ROUTER_KEY")
+    raeburnai_router_timeout: float = Field(
+        default=90, ge=1, le=300, alias="RAEBURNAI_ROUTER_TIMEOUT"
     )
 
     github_writeback_enabled: bool = Field(
@@ -255,7 +262,21 @@ class Settings(BaseSettings):
 
         if self.crm_writeback_enabled and self.crm_provider != "hubspot":
             raise ValueError("production CRM provider must be hubspot")
-        if self.llm_provider != "deterministic":
+        if self.llm_provider == "raeburnai-router":
+            if not self.raeburnai_router_key:
+                raise ValueError(
+                    "RaeburnAI Router provider requires RAEBURNAI_ROUTER_KEY"
+                )
+            url = urlsplit(self.raeburnai_router_url)
+            # Plain HTTP only inside a private container network or on this host.
+            internal = url.hostname == "127.0.0.1" or (
+                url.hostname is not None and "." not in url.hostname
+            )
+            if not (url.scheme == "https" or (url.scheme == "http" and internal)):
+                raise ValueError(
+                    "production RAEBURNAI_ROUTER_URL must be HTTPS or a private service name"
+                )
+        elif self.llm_provider != "deterministic":
             if not self.openai_compatible_api_key:
                 raise ValueError(
                     "external LLM provider requires OPENAI_COMPATIBLE_API_KEY"
