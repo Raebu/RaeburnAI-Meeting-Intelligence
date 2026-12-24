@@ -13,6 +13,9 @@ RUN python -m venv /opt/venv \
         /opt/venv/bin/pip*
 
 FROM python:3.12-alpine3.24@sha256:c4634f578a412db396771b61b064c6e546c9d6414c7fb5b1b05d5871f1885f7b AS runtime
+# Bump the date to rebuild this layer with current OS security fixes (a cached layer stays stale).
+ARG OS_PATCH_DATE=2026-12-24
+RUN echo "OS patches as of $OS_PATCH_DATE" && apk upgrade --no-cache
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH
