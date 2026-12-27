@@ -46,6 +46,7 @@ services:
       - "3000:3000"
     environment:
       NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+      MEETING_WEB_PASSWORD: ${MEETING_WEB_PASSWORD:?set MEETING_WEB_PASSWORD}
     depends_on:
       - api
 
